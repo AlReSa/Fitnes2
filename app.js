@@ -1038,6 +1038,19 @@ const KB_PROGRESSIONS={
 };
 function kbTechTip(r){return KB_TECH[((r&&r.rot||0)%KB_TECH.length+KB_TECH.length)%KB_TECH.length];}
 function kbVidUrl(name){const m=KB_MOVES[name];const kb=(!m||m.mode!=='body');return ytSearch(name+(kb?' kettlebell':'')+' técnica cómo se hace');}
+function kbCueOf(name){if(KB_MOVES[name])return KB_MOVES[name].cue||'';for(const k in KB_PROGRESSIONS){const s=KB_PROGRESSIONS[k].steps.find(x=>x.n===name);if(s)return s.cue;}return '';}
+/* Lista todos los movimientos de la sesión de hoy (para el repaso técnico previo). */
+function kbMoveList(r){const out=[];const seen={};const push=(n,tag)=>{if(n&&!seen[n]){seen[n]=1;out.push({name:n,cue:kbCueOf(n),tag:tag});}};
+  if(r.kind==='sport'){const em=kbEmomOf(r);push(em.move,'EMOM');kbProgOf(r).steps.forEach(s=>push(s.n,'progresión'));}
+  (r.blocks||[]).forEach(b=>{const t=b.type==='core'?'core':b.type==='hipertrofia'?'accesorio':(r.kind==='complejo'?'complejo':'fuerza');b.exercises.forEach(e=>{if(e.complex&&e.moves)e.moves.forEach(m=>push(m,'complejo'));else push(e.name,t);});});
+  const fin=KB_FINISHERS.find(f=>f.id===r.finisherId);if(fin)fin.moves.forEach(m=>push(m.n,'finisher'));
+  return out;
+}
+function kbRepaso(rid){
+  const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);const list=kbMoveList(r);
+  const rows=list.map(m=>`<div class="ex-block" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${m.name}</b> <span class="split-tag" style="color:var(--dim)">${m.tag}</span><br><span class="mini" style="color:var(--dim)">${m.cue}</span></div><a href="${kbVidUrl(m.name)}" target="_blank" style="text-decoration:none;flex-shrink:0"><button class="btn-sm btn-acc2">🎬 Vídeo</button></a></div></div>`).join('');
+  openModal(`<h3>🎬 Repaso técnico · ${r.name}</h3><p class="mini" style="margin-bottom:10px">Míratelos antes de empezar para saber qué vas a hacer y cómo. ${list.length} movimientos de hoy:</p>${rows}<button class="btn2" style="width:100%;margin-top:10px" onclick="renderKBPlan('${rid}')">← Volver al plan</button>`);
+}
 /* Finisher metcon OPCIONAL (cronometrado, guiado por voz): el sabor AMRAP/EMOM de las rutinas que entrenas. Con niveles. */
 const KB_FINISHERS=[
   {id:'f1',name:'AMRAP 5′',fmt:'amrap',mins:5,moves:[{n:'Double swing',r:'8'},{n:'Gorilla row',r:'8'},{n:'Thruster doble',r:'6'}],lvl:'Rondas objetivo → principiante 3 · intermedio 5 · avanzado 7'},
@@ -1189,6 +1202,7 @@ function renderKBPlan(rid){
   const trainNum=r.kind==='sport'?'3':'2';
   openModal(`<h3>🏠 ${r.name}</h3><p class="mini" style="margin-bottom:8px">${r.note||''}</p>
   <div class="note" style="border-color:var(--acc2);margin-bottom:10px">💡 <b>Técnica del día</b> (fundamentos de kettlebell sport)<br><span class="mini">${kbTechTip(r)}</span></div>
+  <button class="btn btn-acc2" style="width:100%;margin-bottom:10px" onclick="kbRepaso('${rid}')">🎬 Repaso técnico — ver vídeos antes de empezar</button>
   <div class="note" style="border-color:var(--gold);margin-bottom:10px">🎲 <b>Variante de hoy · ${kbStructLabel(r)}.</b> El trabajo de fuerza es por repeticiones a tu ritmo; la app te controla el descanso al marcar cada serie/ronda. <span class="mini" style="color:var(--dim)">Tipo de sesión, ejercicios y estructura rotan solos cada vez que terminas.</span><div class="row" style="margin-top:8px;gap:6px"><button class="btn-sm btn-gold" style="flex:1" onclick="kbSurprise('${rid}')">🎲 Sorpréndeme</button><button class="btn-sm btn2" style="flex:1" onclick="kbCycleStruct('${rid}')">${cycleLbl}</button></div></div>
   <div class="ex-block" style="border-color:var(--gold)"><div class="ex-head"><span class="nm">🔥 1 · Calentamiento</span><span class="split-tag" style="color:var(--gold)">primera hora</span></div><div class="mini" style="margin-top:4px">Cuerpo frío de mañana: movilidad (o flow con pesa) antes de cargar.</div><button class="btn-sm btn-gold" style="margin-top:8px;width:100%" onclick="morningWarmupMenu(function(){renderKBPlan('${rid}')})">▶ Calentar</button></div>
   ${emomBlock}
