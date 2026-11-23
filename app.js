@@ -107,7 +107,7 @@ let DB={
   habits:[],habitLog:{},mindLog:{},extraLog:{},
   cycle:{weeks:6,start:'2026-06-08',rotIndex:0},
   body:[],bodyCfg:{everyWeeks:2},
-  scores:[], medals:{}, formatPR:{}, kbPR:{}, kbFormatsSeen:[],
+  scores:[], medals:{}, formatPR:{}, kbPR:{}, kbFormatsSeen:[], kbTests:{},
   athlete:'fatigado', mode:'fullbody', settings:{fontScale:1,wakeLock:false}, exNotes:{},
   goalWeight:105, lastBackup:null,
   goals:[], checkins:{},
@@ -424,7 +424,7 @@ function renderTodayReady(){const td=DAYS[(new Date().getDay()+6)%7];const r=DB.
   if(DB.session){el.innerHTML='<p class="mini">Sesión en curso abajo 👇</p>';return;}
   if(r&&r.kb){
     el.innerHTML=`<div class="mini" style="margin-bottom:8px;letter-spacing:1px">HOY EN CASA · 🔥 calienta → 🏠 entrena → 🧘 estira</div>
-    <div class="day-row"><div class="dd">🏠</div><div class="di"><b>${r.name}</b><div class="mini">2×20 kg · ${r.kind==='complejo'?'complejo':r.kind==='metcon'?'metcon + finisher':'fuerza por series'} · ~20-25 min</div></div><button class="btn-sm btn-acc2" onclick="startKB('${r.id}')">Empezar</button></div>
+    <div class="day-row"><div class="dd">🏠</div><div class="di"><b>${r.name}</b><div class="mini">2×20 kg · ${r.kind==='sport'?'EMOM balístico + fuerza':r.kind==='complejo'?'complejo':r.kind==='metcon'?'metcon + finisher':'fuerza por series'}</div></div><button class="btn-sm btn-acc2" onclick="startKB('${r.id}')">Empezar</button></div>
     <div class="day-row" style="margin-top:6px"><div class="dd">🥊</div><div class="di"><b>Boxeo</b><div class="mini">Tu fijo de la semana</div></div><button class="btn-sm btn-gold" onclick="startBoxSession()">▶</button></div>`;
     return;
   }
@@ -924,13 +924,13 @@ function strongRoutines(){
 /* Movimientos KB · Alexander tiene DOS kettlebells de 20 kg. mode: double (2 pesas) / single (1, por lado) / body (corporal). */
 const KB_MOVES={
   // HINGE (bisagra)
-  'Double swing':{pat:'hinge',mode:'double',cue:'Las dos pesas entre las piernas, cadera explosiva. Flotan al pecho.'},
+  'Double swing':{pat:'hinge',mode:'double',cue:'Es CADERA, los brazos solo guían. Explosivo; las pesas flotan al pecho (truco de la toalla si tiras con brazos).'},
   'Double deadlift':{pat:'hinge',mode:'double',cue:'Peso muerto con las dos, bisagra de cadera, espalda recta.'},
   'Good morning doble':{pat:'hinge',mode:'double',cue:'Pesas en rack, bisagra hasta notar isquios. Rodillas blandas.'},
-  'Swing a 1 mano':{pat:'hinge',mode:'single',cue:'Una pesa, aprieta el hombro abajo. Potencia de cadera.'},
+  'Swing a 1 mano':{pat:'hinge',mode:'single',cue:'Potencia de CADERA, el brazo solo guía. Aprieta el hombro abajo.'},
   'Peso muerto a 1 pierna':{pat:'hinge',mode:'single',cue:'Una pierna, cadera atrás, equilibrio. Una pesa.'},
   // SQUAT
-  'Double front squat':{pat:'squat',mode:'double',cue:'Pesas en rack sobre hombros, baja profundo, pecho alto.'},
+  'Double front squat':{pat:'squat',mode:'double',cue:'Rack con antebrazo VERTICAL, peso sobre el esqueleto. Baja profundo, pecho alto.'},
   'Front squat con pausa':{pat:'squat',mode:'double',cue:'2 s abajo antes de subir. Control total con las dos.'},
   'Front rack reverse lunge':{pat:'squat',mode:'double',cue:'Pesas en rack, paso atrás, rodilla al suelo suave. Alterna.'},
   'Goblet squat':{pat:'squat',mode:'single',cue:'Una pesa al pecho, baja entre las caderas.'},
@@ -939,7 +939,7 @@ const KB_MOVES={
   'Thruster doble':{pat:'press',mode:'double',cue:'Sentadilla + press con las dos en un gesto. De abajo arriba.'},
   'Push press doble':{pat:'press',mode:'double',cue:'Pequeño impulso de piernas para ayudar al empuje de las dos.'},
   'Seesaw press':{pat:'press',mode:'double',cue:'Alterna: una sube mientras la otra baja. Core firme.'},
-  'Press estricto doble':{pat:'press',mode:'double',cue:'Las dos del hombro al techo, sin impulso. No arquees.'},
+  'Press estricto doble':{pat:'press',mode:'double',cue:'Parte de un rack con antebrazo vertical. Las dos al techo sin impulso. No arquees.'},
   'Press de hombro (1 brazo)':{pat:'press',mode:'single',cue:'Una pesa del hombro al techo. Alterna brazo.'},
   // PULL (tirón)
   'Gorilla row':{pat:'pull',mode:'double',cue:'Bisagra con las pesas en el suelo, rema alterno rápido al cinturón.'},
@@ -947,12 +947,23 @@ const KB_MOVES={
   'Renegade row':{pat:'pull',mode:'double',cue:'En plancha sobre las pesas, rema un lado. Alterna, cadera quieta.'},
   'Remo a 1 mano':{pat:'pull',mode:'single',cue:'Bisagra sostenida, lleva una pesa a la cadera. Alterna.'},
   // POWER (potencia/técnica)
-  'Double clean':{pat:'power',mode:'double',cue:'Las dos de suelo a rack pegadas al cuerpo, sin golpe.'},
-  'Double snatch':{pat:'power',mode:'double',cue:'Las dos de suelo a arriba en un movimiento. Técnica antes que prisa.'},
+  'Double clean':{pat:'power',mode:'double',cue:'Trayectoria pegada al cuerpo + mano RÁPIDA y activa (busca la parte alta del asa). Sin golpes en el antebrazo.'},
+  'Double snatch':{pat:'power',mode:'double',cue:'Empuja el suelo, trayectoria vertical. Controla la pesa en TODO el recorrido, no solo arriba.'},
   'Clean & press doble':{pat:'power',mode:'double',cue:'Clean al rack y press con las dos. Un solo flujo.'},
   'Double high pull':{pat:'power',mode:'double',cue:'Desde la cadera, codos altos hasta el pecho. Explosivo.'},
-  'Single clean':{pat:'power',mode:'single',cue:'Una pesa de suelo a rack. Alterna por ronda.'},
+  'Single clean':{pat:'power',mode:'single',cue:'Una pesa de suelo a rack, trayectoria pegada y mano rápida. Alterna por ronda.'},
   'Half snatch':{pat:'power',mode:'single',cue:'Una pesa de suelo a arriba. Baja al rack. Alterna.'},
+  // KETTLEBELL SPORT (balísticos de competición · método 8acoach)
+  'Snatch desde el suelo':{pat:'power',mode:'single',cue:'Pesa entre los pies: empuja el suelo con tobillo-rodilla-cadera, trayectoria vertical. La variante más sencilla. Controla en todo el recorrido.'},
+  'Dead-stop snatch':{pat:'power',mode:'single',cue:'Desde la bisagra, cada rep arranca parada: máxima aceleración, sin péndulo que ayude.'},
+  'KB jerk doble':{pat:'power',mode:'double',cue:'Rack (antebrazo vertical) → dip breve de piernas → drive → fijación overhead. Respira en el rack, no pelees.'},
+  'Long cycle doble':{pat:'power',mode:'double',cue:'Clean + jerk encadenados. Respira en cada rack, sostén el ritmo. El rey del girevoy.'},
+  // SPORT · pierna/tirón accesorios
+  'Pistol squat':{pat:'squat',mode:'single',cue:'Sentadilla a una pierna (usa una pesa de contrapeso delante). Control total en la bajada.'},
+  'Remo en plancha':{pat:'pull',mode:'single',cue:'En plancha sobre una pesa, rema un lado sin girar la cadera. Alterna.'},
+  // ACCESORIOS protectores
+  'Curl toalla + KB':{pat:'arm',mode:'single',cue:'Pasa una toalla por el asa y haz curl. Un bíceps fuerte FRENA la bajada del snatch y el clean y evita molestias.'},
+  'Flexiones con bloqueo':{pat:'arm',mode:'body',cue:'Flexiones con bloqueo firme de codos, cuerpo en línea.'},
   // CORE
   'Plancha':{pat:'core',mode:'body',cue:'Cuerpo en línea, glúteo y abdomen firmes.'},
   'Windmill':{pat:'core',mode:'single',cue:'Pesa arriba, baja la mano contraria al suelo. Mirada a la pesa. Alterna.'},
@@ -984,8 +995,49 @@ const KB_COMPLEXES=[
   {id:'cx2',name:'Swing + Clean + Thruster',moves:['Double swing','Double clean','Thruster doble'],reps:5,rounds:5,rest:100},
   {id:'cx3',name:'Peso muerto + Remo + Clean + Sentadilla',moves:['Double deadlift','Remo inclinado doble','Double clean','Double front squat'],reps:4,rounds:4,rest:110},
   {id:'cx4',name:'Clean + Zancada + Press',moves:['Double clean','Front rack reverse lunge','Push press doble'],reps:'4',rounds:5,rest:100},
-  {id:'cx5',name:'Gorilla Row + Clean + Thruster',moves:['Gorilla row','Double clean','Thruster doble'],reps:6,rounds:4,rest:100}
+  {id:'cx5',name:'Gorilla Row + Clean + Thruster',moves:['Gorilla row','Double clean','Thruster doble'],reps:6,rounds:4,rest:100},
+  {id:'abc',name:'Armor Building Complex (ABC)',moves:['Double clean','Press estricto doble','Double front squat'],reps:'2·1·3',rounds:12,rest:40,emom:true,lvl:'EMOM: 1 vuelta (2 cleans + 1 press + 3 sentadillas) al inicio de cada minuto, descansa el resto. Principiante 10′ · Intermedio 15′ · Avanzado 20′. Peso que te deje descansar 15-20 s/min.'}
 ];
+/* EMOM balístico (trabajo principal de kettlebell sport): el formato estrella de 8acoach. */
+const KB_EMOMS=[
+  {id:'e_snatch',name:'Snatch EMOM',move:'Snatch desde el suelo',reps:'5 /lado',mins:10,prog:'snatch',cue:'5 por lado al inicio de cada minuto. 7 min = día suave · 10 min = exigente.'},
+  {id:'e_cj',name:'Clean & Press EMOM',move:'Clean & press doble',reps:'6',mins:10,prog:'clean',cue:'6 reps al inicio de cada minuto. Respira en el rack.'},
+  {id:'e_jerk',name:'Jerk EMOM',move:'KB jerk doble',reps:'6-8',mins:10,prog:'jerk',cue:'Bump (impulso de piernas) + 2º dip de recepción. Respira en el rack, no pelees con la pesa.'},
+  {id:'e_lc',name:'Long cycle EMOM',move:'Long cycle doble',reps:'4-5',mins:8,prog:'jerk',cue:'Clean + jerk encadenados. Respira en cada rack; técnica y ritmo por encima de la prisa.'}
+];
+/* Técnica del día (fundamentos de kettlebell sport · inspirado en @8acoach). Rota en cada sesión. */
+const KB_TECH=[
+  '🔩 <b>Sistema atleta-pesa (Tikhonov):</b> hay 3 centros de masa — la pesa, tu cuerpo y el conjunto. Manda el del conjunto. El novato mueve la pesa; el experto mueve el sistema. Fluye con ella, no luches.',
+  '🤝 <b>Rack:</b> codos apoyados en las crestas ilíacas, antebrazo vertical y peso en línea recta hasta el medio pie. Hombros, brazos y lumbar descansan; el impulso de piernas llega directo a las pesas. Pide movilidad de cadera y torácica.',
+  '🧹 <b>Clean sin golpes:</b> trayectoria pegada al cuerpo + mano rápida y activa (ve a buscar la parte alta del asa). La técnica no se fuerza, se construye.',
+  '🌀 <b>Swing:</b> es CADERA, los brazos solo guían. Si notas que tiras con los brazos, prueba el truco de la toalla.',
+  '🏹 <b>Snatch:</b> empuja el suelo, trayectoria vertical. Controla la pesa en TODO el recorrido, no solo arriba.',
+  '🦵 <b>Jerk:</b> dos dips. Primero el bump (impulso de piernas), luego el 2º dip para recibir bajo la pesa. El press lo hacen las piernas, no los hombros.',
+  '🧱 <b>Core en movimiento:</b> el tronco no solo aguanta, también acelera y FRENA (halo, around the world, windmill). Dominar y redirigir la inercia es donde se gana.',
+  '🌬️ <b>Series largas:</b> mantén la calma y el ritmo los primeros minutos. No pelees con la pesa; respira en el rack.',
+  '⚖️ <b>Carga EMOM:</b> elige un peso que te deje técnica limpia TODA la serie y descansar 15-20 s cada minuto. Si no, baja peso.',
+  '🧘 <b>Progreso:</b> se mejora repitiendo, y también se mide en sensaciones. Busca que el set "se sienta distinto": más control, menos lucha.'
+];
+/* Progresiones bottom-up: divide el levantamiento en fases y domínalas en orden (método 8acoach). */
+const KB_PROGRESSIONS={
+  jerk:{name:'Jerk (bottom-up)',steps:[
+    {n:'Bump',cue:'Solo el impulso de piernas: dip corto y extensión explosiva, sin terminar el press. Aprende a empujar desde las piernas.'},
+    {n:'Media sentadilla (2º dip)',cue:'Simula la recepción: baja a media sentadilla bajo la pesa y fija arriba. Fortalece el segundo dip.'},
+    {n:'Jerk completo',cue:'Integra: bump → 2º dip → fijación overhead. Respira en el rack.'}
+  ]},
+  clean:{name:'Clean (bottom-up)',steps:[
+    {n:'Clean a 2 manos',cue:'Del suelo a posición goblet. Para cualquier nivel.'},
+    {n:'Clean asistido',cue:'Del swing al rack con la 2ª mano de apoyo. Empiezas a insertar la mano en el asa.'},
+    {n:'Clean tradicional',cue:'Inserción de mano activa y transición fluida swing → rack. Sin golpes.'}
+  ]},
+  snatch:{name:'Snatch (bottom-up · sin péndulo)',steps:[
+    {n:'Snatch desde el suelo',cue:'Pesa entre los pies: empuja el suelo, trayectoria vertical. La variante más sencilla.'},
+    {n:'Dead-stop snatch',cue:'Cada rep arranca parada desde la bisagra: máxima aceleración, sin péndulo.'},
+    {n:'Snatch completo',cue:'Integra con fluidez; controla la pesa en todo el recorrido.'}
+  ]}
+};
+function kbTechTip(r){return KB_TECH[((r&&r.rot||0)%KB_TECH.length+KB_TECH.length)%KB_TECH.length];}
+function kbVidUrl(name){const m=KB_MOVES[name];const kb=(!m||m.mode!=='body');return ytSearch(name+(kb?' kettlebell':'')+' técnica cómo se hace');}
 /* Finisher metcon OPCIONAL (cronometrado, guiado por voz): el sabor AMRAP/EMOM de las rutinas que entrenas. Con niveles. */
 const KB_FINISHERS=[
   {id:'f1',name:'AMRAP 5′',fmt:'amrap',mins:5,moves:[{n:'Double swing',r:'8'},{n:'Gorilla row',r:'8'},{n:'Thruster doble',r:'6'}],lvl:'Rondas objetivo → principiante 3 · intermedio 5 · avanzado 7'},
@@ -993,9 +1045,10 @@ const KB_FINISHERS=[
   {id:'f3',name:'Complejo AMRAP 6′',fmt:'amrap',mins:6,moves:[{n:'Double clean',r:'3'},{n:'Double front squat',r:'3'},{n:'Push press doble',r:'3'},{n:'Front rack reverse lunge',r:'3/lado'}],lvl:'Vueltas sin soltar → principiante 4 · intermedio 6 · avanzado 9'}
 ];
 const KB_DEF={
-  kb1:{kind:'fuerza',main:['hinge','squat'],acc:['press','pull'],core:'core'},
+  kb1:{kind:'sport',core:'core'},
   kb2:{kind:'complejo',acc:['pull'],core:'core'},
-  kb3:{kind:'metcon',main:['power','press'],core:null}
+  kb3:{kind:'fuerza',main:['hinge','squat'],acc:['press','pull'],core:'core'},
+  kb4:{kind:'metcon',main:['power','press'],core:null}
 };
 function kbHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h;}
 function kbMode(n){return (KB_MOVES[n]||{}).mode||'single';}
@@ -1003,8 +1056,8 @@ function kbWeight(n){const m=kbMode(n);return m==='double'?40:m==='body'?0:20;}
 function kbUni(n){if(/reverse lunge|zancada|1 pierna|windmill/i.test(n))return true;if(kbMode(n)!=='single')return false;return !/goblet|around|halo|russian|flutter/i.test(n);}
 function kbReps(base,n){return kbUni(n)?base+' /lado':base;}
 function kbPick(pat,seed,r){const arr=KB_BYPAT[pat]||[];return arr.length?arr[((seed+kbHash((r&&r.id||'')+pat))>>>0)%arr.length]:'Double swing';}
-function kbSchemeName(r){const s=KB_SCHEMES.find(x=>x.id===r.scheme);if(s)return s.name;if(r.kind==='complejo'){const c=KB_COMPLEXES.find(x=>x.id===r.complexId);return c?c.name:'Complejo';}if(r.kind==='metcon')return 'Metcon + finisher';return '';}
-function kbStructLabel(r){if(r.kind==='complejo')return 'complejo · '+kbSchemeName(r);if(r.kind==='metcon')return 'metcon + finisher';return 'esquema '+kbSchemeName(r);}
+function kbSchemeName(r){const s=KB_SCHEMES.find(x=>x.id===r.scheme);if(s)return s.name;if(r.kind==='sport'){const e=KB_EMOMS.find(x=>x.id===r.emomId);return e?e.name:'EMOM';}if(r.kind==='complejo'){const c=KB_COMPLEXES.find(x=>x.id===r.complexId);return c?c.name:'Complejo';}if(r.kind==='metcon')return 'Metcon + finisher';return '';}
+function kbStructLabel(r){if(r.kind==='sport')return 'sport · '+kbSchemeName(r);if(r.kind==='complejo')return 'complejo · '+kbSchemeName(r);if(r.kind==='metcon')return 'metcon + finisher';return 'esquema '+kbSchemeName(r);}
 function kbCoreBlock(coreMove){const t=/plancha/i.test(coreMove)?'30-45s':'12-15';return {type:'core',label:'🧱 Bloque · CORE (opcional)',rest:45,exercises:[{name:coreMove,sets:3,reps:kbReps(t,coreMove),rest:45,kg:kbWeight(coreMove),note:kbUni(coreMove)?'Cada lado.':'Sáltalo si vienes justo de tiempo.'}]};}
 function kbMakeFuerza(scheme,mainMoves,accMoves,coreMove){
   const b1={type:'fuerza',label:'💪 Bloque 1 · FUERZA ('+scheme.name+')',exercises:mainMoves.map(n=>({name:n,sets:scheme.sets,reps:kbReps(scheme.reps,n),rest:scheme.rest,rpe:8,kg:kbWeight(n),note:kbUni(n)?('Haz los DOS lados antes de descansar ('+scheme.reps+' por lado).'):(kbMode(n)==='double'?'2×20 kg.':'')}))};
@@ -1012,18 +1065,79 @@ function kbMakeFuerza(scheme,mainMoves,accMoves,coreMove){
   const blocks=[b1,b2];if(coreMove)blocks.push(kbCoreBlock(coreMove));return blocks;
 }
 function kbMakeComplex(cx,accMove,coreMove){
-  const complexEx={name:cx.name,sets:cx.rounds,reps:cx.reps+'/mov',rest:cx.rest,rpe:8,kg:40,complex:true,note:'Encadena SIN soltar las pesas: '+cx.moves.join(' → ')+'. '+cx.reps+' reps de cada movimiento = 1 ronda. Descansa al final.'};
-  const blocks=[{type:'fuerza',label:'🔗 Bloque 1 · COMPLEJO ('+cx.rounds+' rondas · 2×20 kg)',exercises:[complexEx]}];
+  const repsTxt=cx.emom?cx.reps:cx.reps+'/mov';
+  const note=cx.emom
+    ? (cx.lvl||('EMOM: 1 vuelta al inicio de cada minuto. '+cx.moves.join(' → ')+'.'))
+    : ('Encadena SIN soltar las pesas: '+cx.moves.join(' → ')+'. '+cx.reps+' reps de cada movimiento = 1 ronda. Descansa al final.');
+  const complexEx={name:cx.name,sets:cx.rounds,reps:repsTxt,rest:cx.rest,rpe:8,kg:40,complex:true,moves:cx.moves.slice(),note:note};
+  const lbl=cx.emom?('🔗 Bloque 1 · COMPLEJO EMOM ('+cx.rounds+'′ · 2×20 kg)'):('🔗 Bloque 1 · COMPLEJO ('+cx.rounds+' rondas · 2×20 kg)');
+  const blocks=[{type:'fuerza',label:lbl,exercises:[complexEx]}];
   if(accMove)blocks.push({type:'hipertrofia',label:'🎯 Bloque 2 · ACCESORIO (3×12-15)',rest:50,exercises:[{name:accMove,sets:3,reps:kbReps('12-15',accMove),rest:50,kg:kbWeight(accMove),note:kbUni(accMove)?'Los DOS lados antes de descansar.':''}]});
   if(coreMove)blocks.push(kbCoreBlock(coreMove));return blocks;
 }
 function kbMakeMetcon(mainMoves){
   return [{type:'fuerza',label:'💪 Bloque 1 · FUERZA rápida (3×12)',exercises:mainMoves.map(n=>({name:n,sets:3,reps:kbReps('12',n),rest:60,rpe:8,kg:kbWeight(n),note:kbUni(n)?'Los DOS lados antes de descansar.':(kbMode(n)==='double'?'2×20 kg.':'')}))}];
 }
+/* Sport: fuerza (pierna+empuje+tirón) + accesorio protector. El EMOM balístico va aparte (guiado). Estilo rutina de 8acoach. */
+function kbMakeSport(seed,r){
+  const squat=kbPick('squat',seed,r),press=kbPick('press',seed+3,r),pull=kbPick('pull',seed+6,r);
+  const b1={type:'fuerza',label:'💪 Bloque 2 · FUERZA (2-4 rondas)',rest:100,exercises:[
+    {name:squat,sets:4,reps:kbReps('5-6',squat),rest:120,rpe:8,kg:kbWeight(squat),note:(kbUni(squat)?'Los DOS lados. ':'')+'Fuerza, técnica limpia, descanso largo.'},
+    {name:press,sets:4,reps:kbReps('6-8',press),rest:90,rpe:8,kg:kbWeight(press),note:kbUni(press)?'Los DOS lados antes de descansar.':''},
+    {name:pull,sets:3,reps:kbReps('8-10',pull),rest:75,kg:kbWeight(pull),note:kbUni(pull)?'Los DOS lados antes de descansar.':''}
+  ]};
+  const b2={type:'hipertrofia',label:'🎯 Bloque 3 · ACCESORIO protector (2×10-15)',rest:45,exercises:[
+    {name:'Curl toalla + KB',sets:2,reps:'10-15',rest:45,kg:20,note:'Un bíceps fuerte frena mejor la bajada del snatch y el clean (idea de 8acoach).'},
+    {name:'Flexiones con bloqueo',sets:2,reps:'10-15',rest:45,kg:0,note:'Bloqueo firme, cuerpo en línea.'}
+  ]};
+  return [b1,b2];
+}
+function kbEMOMPhases(em){const mins=parseInt((''+em.mins).split('-').pop(),10)||10;const ph=[];const cue=(KB_MOVES[em.move]||{}).cue||'';for(let i=1;i<=mins;i++)ph.push({lbl:'EMOM '+i+'/'+mins+' · '+em.move,sec:60,tip:em.reps+' reps al inicio del minuto · '+cue,kind:'activation',ex:em.move});return ph;}
+function kbRunEMOM(rid){const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);const em=KB_EMOMS.find(e=>e.id===r.emomId)||KB_EMOMS[0];DB.kbFormatsSeen=DB.kbFormatsSeen||[];if(!DB.kbFormatsSeen.includes(em.id)){DB.kbFormatsSeen.push(em.id);save();}closeModal();runSequence('⏱️ '+em.name,kbEMOMPhases(em),function(){toast('⏱️ EMOM hecho');renderKBPlan(rid);});}
+function kbEmomOf(r){return KB_EMOMS.find(e=>e.id===r.emomId)||KB_EMOMS[0];}
+function kbProgOf(r){const em=kbEmomOf(r);return KB_PROGRESSIONS[em.prog]||KB_PROGRESSIONS.jerk;}
+/* Progresión bottom-up: calentamiento técnico fase por fase antes de las series. */
+function kbRunProg(rid){
+  const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);const prog=kbProgOf(r);
+  const phases=[];prog.steps.forEach((s,i)=>{phases.push({lbl:(i+1)+'/'+prog.steps.length+' · '+s.n,sec:50,tip:s.cue,kind:'activation',ex:s.n+' kettlebell técnica'});});
+  closeModal();runSequence('🪜 '+prog.name,phases,function(){toast('🪜 Técnica lista. A las series.');renderKBPlan(rid);});
+}
+/* Set de control: set cronometrado de un levantamiento; registra reps y marca a batir (como sus tests de biatlón). */
+function kbTestMenu(rid){
+  const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);const em=kbEmomOf(r);
+  const prev=(DB.kbTests&&DB.kbTests[em.move]);const prevTxt=prev?`<div class="mini" style="margin-top:6px;color:var(--gold)">🏆 Tu marca: ${prev.reps} reps en ${prev.mins}′ (${prev.date})</div>`:'<div class="mini" style="margin-top:6px;color:var(--dim)">Sin marca previa. Este será tu punto de partida.</div>';
+  openModal(`<h3>📊 Set de control · ${em.move}</h3><p class="mini" style="margin-bottom:10px">Un set a ritmo sostenido para medir tu progreso (reps). Elige duración y a por ello: calma, ritmo, respira en el rack.</p>${prevTxt}
+  <div class="row" style="margin-top:12px;gap:6px"><button class="btn-sm btn-acc" style="flex:1" onclick="kbRunTest('${rid}',5)">5 min</button><button class="btn-sm btn-acc" style="flex:1" onclick="kbRunTest('${rid}',7)">7 min</button><button class="btn-sm btn-acc" style="flex:1" onclick="kbRunTest('${rid}',10)">10 min</button></div>
+  <button class="btn2" style="width:100%;margin-top:8px" onclick="renderKBPlan('${rid}')">← Volver</button>`);
+}
+function kbRunTest(rid,mins){
+  const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);const em=kbEmomOf(r);window._kbTest={rid,move:em.move,mins};
+  const cue=(KB_MOVES[em.move]||{}).cue||'';const ph=[];
+  for(let i=1;i<=mins;i++)ph.push({lbl:'Min '+i+'/'+mins+' · '+em.move,sec:60,tip:'Ritmo sostenible. '+cue,kind:'activation',ex:em.move});
+  closeModal();runSequence('📊 Set de control · '+mins+'′',ph,function(){kbTestResult();});
+}
+function kbTestResult(){
+  const t=window._kbTest;if(!t)return;
+  openModal(`<h3>📊 ¿Cuántas reps?</h3><p class="mini" style="margin-bottom:10px">${t.move} · ${t.mins}′. Apunta el total (suma de los dos lados si aplica).</p>
+  <label>Repeticiones totales</label><input id="kbTestReps" inputmode="numeric" type="number" placeholder="ej. 100">
+  <button class="btn btn-acc2" style="margin-top:12px;width:100%" onclick="kbSaveTest()">Guardar marca</button>`);
+}
+function kbSaveTest(){
+  const t=window._kbTest;if(!t)return;const n=parseInt((document.getElementById('kbTestReps')||{}).value,10);
+  if(isNaN(n)){closeModal();return;}
+  DB.kbTests=DB.kbTests||{};const prev=DB.kbTests[t.move];const pr=!prev||n>prev.reps;
+  DB.kbTests[t.move]={reps:n,mins:t.mins,date:today()};save();window._kbTest=null;closeModal();
+  try{renderDashboard();}catch(e){}
+  toast(pr?('🏆 ¡Récord en '+t.move+'! '+n+' reps'):('Guardado · '+n+' reps (marca: '+(prev?prev.reps:n)+')'));
+  if(t.rid)renderKBPlan(t.rid);
+}
 function kbMaterialize(r,seed){
   const def=KB_DEF[r.id]||KB_DEF.kb1;r.rot=seed;r.kind=def.kind;delete r.circuits;delete r.format;
   r.finisherId=KB_FINISHERS[((seed+(def.kind==='metcon'?1:0))>>>0)%KB_FINISHERS.length].id;
-  if(def.kind==='complejo'){
+  if(def.kind==='sport'){
+    const em=KB_EMOMS[seed%KB_EMOMS.length];r.emomId=em.id;r.scheme='sport';
+    r.blocks=kbMakeSport(seed,r);
+  }else if(def.kind==='complejo'){
     const cx=KB_COMPLEXES[seed%KB_COMPLEXES.length];r.complexId=cx.id;r.scheme='complex';
     const accMove=def.acc?kbPick(def.acc[0],seed+5,r):null;const coreMove=def.core?kbPick(def.core,seed+9,r):null;
     r.blocks=kbMakeComplex(cx,accMove,coreMove);
@@ -1035,13 +1149,19 @@ function kbMaterialize(r,seed){
     r.blocks=kbMakeFuerza(scheme,mainMoves,accMoves,coreMove);
   }
 }
-function kbEnsure(r){if(!r)return;if(r.rot==null)r.rot=0;if(!r.scheme||!r.blocks||!r.blocks.length||r.circuits)kbMaterialize(r,r.rot);}
-function kbEnsureAll(){(DB.routines||[]).forEach(r=>{if(r.kb)kbEnsure(r);});}
+function kbEnsure(r){if(!r)return;if(r.rot==null)r.rot=0;const def=KB_DEF[r.id];const kindMismatch=def&&r.kind&&r.kind!==def.kind;if(!r.scheme||!r.blocks||!r.blocks.length||r.circuits||kindMismatch)kbMaterialize(r,r.rot);}
+function kbEnsureAll(){
+  (DB.routines||[]).forEach(r=>{if(r.kb)kbEnsure(r);});
+  if(DB.mode==='kb'&&Array.isArray(DB.routines)&&DB.routines.some(r=>r.kb)){
+    kbRoutines().forEach(fr=>{if(!DB.routines.some(r=>r.id===fr.id))DB.routines.push(fr);});
+  }
+}
 function kbRoutines(){
   const meta=[
-    {id:'kb1',name:'KB A · Fuerza doble',day:'Lunes',note:'Mañana en casa · 2×20 kg. Fuerza full-body por series con descanso controlado. Calienta antes y estira después.'},
-    {id:'kb2',name:'KB B · Complejo',day:'Miércoles',note:'Mañana en casa · 2×20 kg. Un complejo encadenado por rondas: potencia, técnica y pulmón sin soltar las pesas.'},
-    {id:'kb3',name:'KB C · Metcon',day:'Viernes',note:'Mañana en casa · 2×20 kg. Fuerza corta + finisher cronometrado (AMRAP/EMOM). Sudada atlética.'}
+    {id:'kb1',name:'KB A · Sport (EMOM)',day:'Lunes',note:'Mañana en casa · 2×20 kg. Estilo kettlebell sport: EMOM balístico (snatch/jerk/long cycle) + fuerza + accesorio protector. Técnica y respiración primero.'},
+    {id:'kb2',name:'KB B · Complejo',day:'Miércoles',note:'Mañana en casa · 2×20 kg. Un complejo encadenado por rondas (incluye el ABC de Dan John): potencia, técnica y pulmón sin soltar las pesas.'},
+    {id:'kb3',name:'KB C · Fuerza doble',day:'Viernes',note:'Mañana en casa · 2×20 kg. Fuerza full-body por series con descanso controlado. Calienta antes y estira después.'},
+    {id:'kb4',name:'KB D · Metcon',day:'',note:'Comodín · 2×20 kg. Fuerza corta + finisher cronometrado (AMRAP/EMOM). Sudada atlética cuando te apetezca.'}
   ];
   return meta.map(m=>{const r=Object.assign({kb:true,rot:0},m);kbMaterialize(r,0);return r;});
 }
@@ -1052,19 +1172,29 @@ function renderKBPlan(rid){
     const col=b.type==='fuerza'?'var(--acc)':b.type==='core'?'var(--viol)':'var(--acc2)';
     const ex=b.exercises.map((e,ei)=>{
       const swap=e.complex?'':` <span style="color:var(--acc2);cursor:pointer" onclick="kbAlt('${rid}',${bi},${ei})">⇄</span>`;
-      return `<div class="mini" style="margin-top:5px">• <b>${e.name}</b>${swap} <span class="split-tag">${e.sets}×${e.reps}${e.rest?' · ⏸'+e.rest+'s':''}</span><br><span style="color:var(--dim)">${e.complex?'':(KB_MOVES[e.name]||{}).cue||''}${e.note?(e.complex?'':' · ')+e.note:''}</span></div>`;
+      const vid=(e.complex&&e.moves)
+        ? ' '+e.moves.map(m=>`<a class="exvid-link" href="${kbVidUrl(m)}" target="_blank" title="Ver ${m}">🎬</a>`).join('')
+        : ` <a class="exvid-link" href="${kbVidUrl(e.name)}" target="_blank" title="Ver ${e.name}">🎬</a>`;
+      return `<div class="mini" style="margin-top:5px">• <b>${e.name}</b>${swap}${vid} <span class="split-tag">${e.sets}×${e.reps}${e.rest?' · ⏸'+e.rest+'s':''}</span><br><span style="color:var(--dim)">${e.complex?'':(KB_MOVES[e.name]||{}).cue||''}${e.note?(e.complex?'':' · ')+e.note:''}</span></div>`;
     }).join('');
     return `<div class="ex-block" style="border-color:${col}"><div class="ex-head"><span class="nm">${b.label}</span></div>${ex}</div>`;
   }).join('');
   const fin=KB_FINISHERS.find(f=>f.id===r.finisherId)||KB_FINISHERS[0];
-  const cycleLbl=r.kind==='complejo'?'🔁 Otro complejo':r.kind==='metcon'?'🔁 Otro finisher':'🔁 Otro esquema';
-  const finBlock=`<div class="ex-block" style="border-color:var(--bad)"><div class="ex-head"><span class="nm">🔥 Finisher${r.kind==='metcon'?'':' (opcional)'}</span><span class="split-tag" style="color:var(--bad)">${fin.name}</span></div><div class="mini" style="margin-top:4px">${fin.moves.map(m=>m.r+' '+m.n).join(' · ')}</div><div class="mini" style="margin-top:2px;color:var(--dim)">${fin.lvl}</div><button class="btn-sm btn2" style="margin-top:8px;width:100%;border-color:var(--bad)" onclick="kbRunFinisher('${rid}')">▶ Lanzar finisher guiado</button></div>`;
+  const cycleLbl=r.kind==='sport'?'🔁 Otro EMOM':r.kind==='complejo'?'🔁 Otro complejo':r.kind==='metcon'?'🔁 Otro finisher':'🔁 Otro esquema';
+  const finBlock=`<div class="ex-block" style="border-color:var(--bad)"><div class="ex-head"><span class="nm">🔥 Finisher${r.kind==='metcon'?'':' (opcional)'}</span><span class="split-tag" style="color:var(--bad)">${fin.name}</span></div><div class="mini" style="margin-top:4px">${fin.moves.map(m=>m.r+' '+m.n+` <a class="exvid-link" href="${kbVidUrl(m.n)}" target="_blank" title="Ver ${m.n}">🎬</a>`).join(' · ')}</div><div class="mini" style="margin-top:2px;color:var(--dim)">${fin.lvl}</div><button class="btn-sm btn2" style="margin-top:8px;width:100%;border-color:var(--bad)" onclick="kbRunFinisher('${rid}')">▶ Lanzar finisher guiado</button></div>`;
+  let emomBlock='';
+  if(r.kind==='sport'){const em=KB_EMOMS.find(e=>e.id===r.emomId)||KB_EMOMS[0];const prog=kbProgOf(r);const test=DB.kbTests&&DB.kbTests[em.move];
+    const progBlock=`<div class="ex-block" style="border-color:var(--viol)"><div class="ex-head"><span class="nm">🪜 Progresión técnica (bottom-up)</span></div><div class="mini" style="margin-top:4px;color:var(--dim)">Domina el levantamiento fase por fase antes de las series:</div>${prog.steps.map((s,i)=>`<div class="mini" style="margin-top:3px">${i+1}. <b>${s.n}</b> <a class="exvid-link" href="${ytSearch(s.n+' kettlebell técnica')}" target="_blank" title="Ver ${s.n}">🎬</a> — <span style="color:var(--dim)">${s.cue}</span></div>`).join('')}<button class="btn-sm btn-viol" style="margin-top:8px;width:100%" onclick="kbRunProg('${rid}')">▶ Practicar técnica (calentamiento)</button></div>`;
+    emomBlock=`<div class="mini" style="margin:12px 0 2px;letter-spacing:1px">2 · TÉCNICA + EMOM BALÍSTICO</div>${progBlock}<div class="ex-block" style="border-color:var(--acc)"><div class="ex-head"><span class="nm">⏱️ ${em.name}</span><span class="split-tag">${em.mins}′ · 2×20 kg</span></div><div class="mini" style="margin-top:4px">• <b>${em.move}</b> <a class="exvid-link" href="${kbVidUrl(em.move)}" target="_blank" title="Ver ${em.move}">🎬</a> — ${em.reps} al inicio de cada minuto<br><span style="color:var(--dim)">${(KB_MOVES[em.move]||{}).cue||''}</span></div><div class="mini" style="margin-top:4px;color:var(--dim)">${em.cue}</div><div class="row" style="margin-top:8px;gap:6px"><button class="btn-sm btn-acc" style="flex:2" onclick="kbRunEMOM('${rid}')">▶ EMOM guiado</button><button class="btn-sm btn2" style="flex:1" onclick="kbTestMenu('${rid}')">📊 Test${test?' ('+test.reps+')':''}</button></div></div>`;}
+  const trainNum=r.kind==='sport'?'3':'2';
   openModal(`<h3>🏠 ${r.name}</h3><p class="mini" style="margin-bottom:8px">${r.note||''}</p>
-  <div class="note" style="border-color:var(--gold);margin-bottom:10px">🎲 <b>Variante de hoy · ${kbStructLabel(r)}.</b> El trabajo principal es por repeticiones a tu ritmo; la app te controla el descanso al marcar cada serie/ronda. <span class="mini" style="color:var(--dim)">Tipo de sesión, ejercicios y estructura rotan solos cada vez que terminas.</span><div class="row" style="margin-top:8px;gap:6px"><button class="btn-sm btn-gold" style="flex:1" onclick="kbSurprise('${rid}')">🎲 Sorpréndeme</button><button class="btn-sm btn2" style="flex:1" onclick="kbCycleStruct('${rid}')">${cycleLbl}</button></div></div>
-  <div class="ex-block" style="border-color:var(--gold)"><div class="ex-head"><span class="nm">🔥 1 · Calentamiento</span><span class="split-tag" style="color:var(--gold)">primera hora</span></div><div class="mini" style="margin-top:4px">Cuerpo frío de mañana: movilidad 6 min (o flow con pesa) antes de cargar.</div><button class="btn-sm btn-gold" style="margin-top:8px;width:100%" onclick="morningWarmupMenu(function(){renderKBPlan('${rid}')})">▶ Calentar</button></div>
-  <div class="mini" style="margin:12px 0 2px;letter-spacing:1px">2 · ENTRENO (bloques · series × reps · descanso controlado)</div>${blocks}
+  <div class="note" style="border-color:var(--acc2);margin-bottom:10px">💡 <b>Técnica del día</b> (fundamentos de kettlebell sport)<br><span class="mini">${kbTechTip(r)}</span></div>
+  <div class="note" style="border-color:var(--gold);margin-bottom:10px">🎲 <b>Variante de hoy · ${kbStructLabel(r)}.</b> El trabajo de fuerza es por repeticiones a tu ritmo; la app te controla el descanso al marcar cada serie/ronda. <span class="mini" style="color:var(--dim)">Tipo de sesión, ejercicios y estructura rotan solos cada vez que terminas.</span><div class="row" style="margin-top:8px;gap:6px"><button class="btn-sm btn-gold" style="flex:1" onclick="kbSurprise('${rid}')">🎲 Sorpréndeme</button><button class="btn-sm btn2" style="flex:1" onclick="kbCycleStruct('${rid}')">${cycleLbl}</button></div></div>
+  <div class="ex-block" style="border-color:var(--gold)"><div class="ex-head"><span class="nm">🔥 1 · Calentamiento</span><span class="split-tag" style="color:var(--gold)">primera hora</span></div><div class="mini" style="margin-top:4px">Cuerpo frío de mañana: movilidad (o flow con pesa) antes de cargar.</div><button class="btn-sm btn-gold" style="margin-top:8px;width:100%" onclick="morningWarmupMenu(function(){renderKBPlan('${rid}')})">▶ Calentar</button></div>
+  ${emomBlock}
+  <div class="mini" style="margin:12px 0 2px;letter-spacing:1px">${trainNum} · ENTRENO (bloques · series × reps · descanso controlado)</div>${blocks}
   <button class="btn btn-acc2" style="width:100%;margin-top:10px" onclick="kbStartTrain('${rid}')">▶ Empezar entrenamiento</button>
-  <div class="mini" style="margin:14px 0 2px;letter-spacing:1px">3 · FINISHER ${r.kind==='metcon'?'(el plato fuerte)':'(opcional, 5-6 min)'}</div>${finBlock}
+  <div class="mini" style="margin:14px 0 2px;letter-spacing:1px">${r.kind==='sport'?'4':'3'} · FINISHER ${r.kind==='metcon'?'(el plato fuerte)':'(opcional)'}</div>${finBlock}
   <p class="mini" style="margin-top:8px;color:var(--dim)">Al terminar te propongo estiramientos. 🧘</p>`);
 }
 function kbStartTrain(rid){const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);DB.kbFormatsSeen=DB.kbFormatsSeen||[];if(!DB.kbFormatsSeen.includes(r.scheme)){DB.kbFormatsSeen.push(r.scheme);save();}closeModal();startSession(rid,'normal');}
@@ -1084,7 +1214,8 @@ function setKBMove(rid,bi,ei,name){
 function kbSurprise(rid){const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);kbMaterialize(r,Math.floor(Math.random()*997)+1);persistRoutinesToSlot();save();renderKBPlan(rid);toast('🎲 ¡Nueva variante!');}
 function kbCycleStruct(rid){
   const r=DB.routines.find(x=>x.id===rid);if(!r)return;kbEnsure(r);
-  if(r.kind==='complejo'){const i=KB_COMPLEXES.findIndex(c=>c.id===r.complexId);const nc=KB_COMPLEXES[(i+1)%KB_COMPLEXES.length];const def=KB_DEF[r.id];const accMove=def.acc?kbPick(def.acc[0],r.rot+5,r):null;const coreMove=def.core?kbPick(def.core,r.rot+9,r):null;r.complexId=nc.id;r.blocks=kbMakeComplex(nc,accMove,coreMove);toast('🔁 Complejo: '+nc.name);}
+  if(r.kind==='sport'){const i=KB_EMOMS.findIndex(e=>e.id===r.emomId);const ne=KB_EMOMS[(i+1)%KB_EMOMS.length];r.emomId=ne.id;toast('🔁 EMOM: '+ne.name);}
+  else if(r.kind==='complejo'){const i=KB_COMPLEXES.findIndex(c=>c.id===r.complexId);const nc=KB_COMPLEXES[(i+1)%KB_COMPLEXES.length];const def=KB_DEF[r.id];const accMove=def.acc?kbPick(def.acc[0],r.rot+5,r):null;const coreMove=def.core?kbPick(def.core,r.rot+9,r):null;r.complexId=nc.id;r.blocks=kbMakeComplex(nc,accMove,coreMove);toast('🔁 Complejo: '+nc.name);}
   else if(r.kind==='metcon'){const i=KB_FINISHERS.findIndex(f=>f.id===r.finisherId);r.finisherId=KB_FINISHERS[(i+1)%KB_FINISHERS.length].id;toast('🔁 Finisher: '+(KB_FINISHERS.find(f=>f.id===r.finisherId)||{}).name);}
   else{const i=KB_SCHEMES.findIndex(s=>s.id===r.scheme);const ns=KB_SCHEMES[(i+1)%KB_SCHEMES.length];const main=(r.blocks[0]?r.blocks[0].exercises.map(e=>e.name):[]);const acc=(r.blocks[1]?r.blocks[1].exercises.map(e=>e.name):[]);const core=r.blocks.find(b=>b.type==='core');r.scheme=ns.id;r.blocks=kbMakeFuerza(ns,main,acc,core?core.exercises[0].name:null);toast('🔁 Esquema: '+ns.name);}
   persistRoutinesToSlot();save();renderKBPlan(rid);
@@ -1103,7 +1234,7 @@ function kbRunFinisher(rid){
 }
 function kbAfterFinish(rt){
   rt.rot=(rt.rot||0)+1;kbMaterialize(rt,rt.rot);persistRoutinesToSlot();
-  return {changes:[],density:'🎲 La próxima sesión de casa rota sola: otro tipo (fuerza/complejo/metcon), ejercicios y estructura.',kb:true};
+  return {changes:[],density:'🎲 La próxima sesión de casa rota sola: otro tipo (sport/complejo/fuerza/metcon), EMOM, ejercicios y estructura.',kb:true};
 }
 
 /* ===================== RUTINAS (visual, con sustituciones) ===================== */
@@ -1125,7 +1256,7 @@ function renderRoutines(){const el=document.getElementById('routineList');if(!el
   const isFB=DB.mode==='fullbody';
   const isKB=DB.mode==='kb';
   let head=`<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="btn-sm ${isKB?'btn-acc2':'btn2'}" style="flex:1 1 30%" onclick="setMode('kb')">🏠 Casa KB</button><button class="btn-sm ${isFB?'btn-acc2':'btn2'}" style="flex:1 1 30%" onclick="setMode('fullbody')">🎯 Full Body</button><button class="btn-sm ${DB.mode==='gym'?'btn-acc2':'btn2'}" style="flex:1 1 30%" onclick="setMode('gym')">🏋️ PPL</button><button class="btn-sm ${isS?'btn-acc2':'btn2'}" style="flex:1 1 30%" onclick="setMode('strong')">🪨 Strong</button><button class="btn-sm ${isT?'btn-acc2':'btn2'}" style="flex:1 1 30%" onclick="setMode('travel')">✈️ Viaje</button></div><button class="btn-sm btn-gold" style="width:100%;margin-bottom:10px" onclick="confirmUpdatePlan()">♻️ Actualizar al plan nuevo (conserva tus kg)</button>`;
-  if(isKB)head+=`<div class="note" style="margin-bottom:10px;border-color:var(--acc)">🏠 <b>Casa KB — 3 días/semana + boxeo.</b> Entrenos de <b>2×20 kg</b> de 20-25 min <b>por la mañana</b>: calientas, trabajo principal por series con descanso controlado, y un finisher metcon opcional. Tres tipos que rotan solos: <b>Fuerza</b>, <b>Complejo</b> (encadenar sin soltar) y <b>Metcon</b>. Cada ejercicio tiene alternativas (⇄) y 🎲 Sorpréndeme. Súmale correr algún día suelto.</div>`;
+  if(isKB)head+=`<div class="note" style="margin-bottom:10px;border-color:var(--acc)">🏠 <b>Casa KB — 2×20 kg · método kettlebell sport (inspirado en @8acoach).</b> Por la mañana: técnica primero, trabajo de fuerza por series con descanso controlado y, cuando toca, EMOM balístico guiado. Cuatro tipos que rotan solos: <b>Sport (EMOM)</b>, <b>Complejo</b> (incl. ABC), <b>Fuerza doble</b> y <b>Metcon</b>. Cada ejercicio tiene alternativas (⇄), 🎲 Sorpréndeme y una 💡 Técnica del día. Súmale boxeo y correr.</div>`;
   if(isFB)head+=`<div class="note" style="margin-bottom:10px;border-color:var(--acc2)">🎯 <b>Full Body — 2 días/semana.</b> Todo el cuerpo en cada sesión, rangos de 8-15 reps y descansos cortos para perder grasa manteniendo músculo. <b>Tú eliges los días</b> según tu semana. El peso no es lo importante: hazlas bien y no falles los 2 días. Alterna A y B.</div>`;
   if(isT)head+=`<div class="note" style="margin-bottom:10px">Modo viaje: rutinas sin gimnasio con peso corporal, comba, bandas + barra y carrera. Ideal para vacaciones.</div>`;
   if(isS)head+=`<div class="note" style="margin-bottom:10px">Modo strongman adaptado a tu nivel: compuestos pesados primero, hipertrofia con tiempo bajo tensión (baja lento) y acarreos (farmer walk, zercher). Full-body, gran gasto y músculo funcional.</div>`;
@@ -1159,6 +1290,7 @@ function setMode(m){if(DB.mode==='strong')DB.strongRoutinesSaved=DB.routines;if(
   else if(m==='fullbody')DB.routines=DB.fbRoutinesSaved&&DB.fbRoutinesSaved.length?DB.fbRoutinesSaved:fullBodyRoutines();
   else if(m==='kb')DB.routines=DB.kbRoutinesSaved&&DB.kbRoutinesSaved.length?DB.kbRoutinesSaved:kbRoutines();
   else DB.routines=DB.gymRoutinesSaved&&DB.gymRoutinesSaved.length?DB.gymRoutinesSaved:buildRoutines(DB.cycle.rotIndex||0);
+  if(m==='kb')kbEnsureAll();
   save();renderRoutines();renderTodayReady();renderDashboard();toast(m==='travel'?'✈️ Modo viaje':m==='strong'?'🪨 Modo strongman':m==='fullbody'?'🎯 Full Body activado':m==='kb'?'🏠 Casa KB activado':'🏋️ Modo gym clásico');}
 function changeDay(rid){const r=DB.routines.find(x=>x.id===rid);if(!r)return;openModal(`<h3>Cambiar día de ${r.name}</h3><p class="mini" style="margin-bottom:10px">Elige el día que mejor te encaje. Si coincide con otra rutina, podrás tenerlas el mismo día sin problema.</p><label>Día</label><select id="cdDay">${DAYS.map(d=>`<option ${d===r.day?'selected':''}>${d}</option>`).join('')}</select><button class="btn" style="margin-top:14px" onclick="saveDay('${rid}')">Guardar</button>`);}
 function saveDay(rid){const r=DB.routines.find(x=>x.id===rid);if(!r)return;r.day=document.getElementById('cdDay').value;save();closeModal();renderRoutines();renderTodayReady();renderDashboard();toast('📅 Día actualizado');}
